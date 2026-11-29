@@ -37,6 +37,13 @@ try {
     Assert-True (@(Invoke-MeetingResponsibilityChecks $path Calendar Fixture-A @($meeting,$overlap) $now).Count -eq 0) 'Older revision emitted a duplicate after a newer revision.'
     $state = Read-ResponsibilityStore $path
     Assert-True ($state.Responsibilities[0].LastRevision -eq 'v2' -and $state.Responsibilities[0].LastCheckedUtc) 'Checkpoint not persisted.'
+    # Provider event IDs and local focus IDs are independent namespaces.
+    $collisionMeeting = @{ Id = 'shared'; StartUtc = '2026-12-01T14:00:00Z'; EndUtc = '2026-12-01T15:00:00Z'; Revision = 'v1'; Kind = 'Meeting' }
+    $collisionFocus = @{ Id = 'shared'; StartUtc = '2026-12-01T14:30:00Z'; EndUtc = '2026-12-01T15:30:00Z'; Revision = 'local'; Kind = 'Focus' }
+    $null = New-MeetingResponsibility $path 'Independent IDs' 'Fixture-A' 'shared' '' 'Calendar'
+    $collision = @(Invoke-MeetingResponsibilityChecks $path Calendar Fixture-A @($collisionMeeting,$collisionFocus) $now)
+    Assert-True ($collision.Count -eq 1 -and $collision[0].Summary -eq 'Meeting overlaps 1 other agenda item(s).') 'A local focus block sharing the provider event ID was ignored.'
+    Assert-True (@(Invoke-MeetingResponsibilityChecks $path Calendar Fixture-A @($collisionMeeting,$collisionFocus) $now).Count -eq 0) 'The cross-namespace conflict was not deduplicated.'
     [IO.File]::WriteAllText($path, '{"Version":99,"Responsibilities":[],"Runs":[]}')
     try { $null = New-MeetingResponsibility $path 'Cannot write' 'offline' 'new'; throw 'Expected bad file rejection.' }
     catch { Assert-True ($_.Exception.Message -like 'Invalid Activity file*') 'Unexpected corruption behavior.' }
