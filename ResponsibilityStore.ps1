@@ -123,7 +123,7 @@ function Invoke-MeetingResponsibilityChecks {
             if ($priorAlert) { continue }
             $r.LastRevision = $m.Revision
             $overlaps = @($snapshot | Where-Object {
-                ($_.Id -cne $m.Id -or $_.OccurrenceId -cne $m.OccurrenceId) -and
+                ($_.Kind -cne $m.Kind -or $_.Id -cne $m.Id -or $_.OccurrenceId -cne $m.OccurrenceId) -and
                 ($Scope -cne 'Calendar' -or $_.Kind -ceq 'Focus') -and
                 $_.Start -lt $m.End -and $m.Start -lt $_.End
             })

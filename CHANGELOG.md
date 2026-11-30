@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fixed watched calendar meetings missing a conflict when a local focus block has the same ID.
+
 - Made the local desktop pet the default launcher; the legacy clock has a separate launcher and preserved branch.
 - Added an optional one-to-four-zone clock, local personalities, and bounded opt-in note persistence.
 
